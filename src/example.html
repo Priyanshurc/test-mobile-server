@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spider-Verse Rain + Lightning + Stylized City</title>
+  <style>
+    body {
+      margin: 0;
+      background: #06131a;
+      overflow: hidden;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body>
+<canvas id="cityCanvas"></canvas>
+<canvas id="lightningCanvas"></canvas>
+<canvas id="rainCanvas"></canvas>
+
+<script>
+  const rainCanvas = document.getElementById('rainCanvas');
+  const rainCtx = rainCanvas.getContext('2d');
+  const lightningCanvas = document.getElementById('lightningCanvas');
+  const lightningCtx = lightningCanvas.getContext('2d');
+  const cityCanvas = document.getElementById('cityCanvas');
+  const cityCtx = cityCanvas.getContext('2d');
+
+  let rain = [];
+  const numDrops = 800;
+
+  function resizeCanvas() {
+    rainCanvas.width = window.innerWidth;
+    rainCanvas.height = window.innerHeight;
+    lightningCanvas.width = window.innerWidth;
+    lightningCanvas.height = window.innerHeight;
+    cityCanvas.width = window.innerWidth;
+    cityCanvas.height = window.innerHeight;
+  }
+
+  function createRaindrop() {
+    return {
+      x: Math.random() * rainCanvas.width,
+      y: Math.random() * rainCanvas.height,
+      length: Math.random() * 25 + 10,
+      speed: Math.random() * 1.2 + 0.8,
+      opacity: Math.random() * 0.2 + 0.05,
+      angle: Math.random() * 0.2 - 0.1
+    };
+  }
+
+  function initRain() {
+    rain = [];
+    for (let i = 0; i < numDrops; i++) {
+      rain.push(createRaindrop());
+    }
+  }
+
+  function drawRaindrop(drop) {
+    const endX = drop.x + drop.angle * drop.length;
+    const endY = drop.y + drop.length;
+
+    rainCtx.beginPath();
+    rainCtx.moveTo(drop.x, drop.y);
+    rainCtx.lineTo(endX, endY);
+    rainCtx.strokeStyle = `rgba(255, 255, 255, ${drop.opacity})`;
+    rainCtx.lineWidth = 0.8;
+    rainCtx.shadowColor = 'rgba(0,0,0,0.8)';
+    rainCtx.shadowBlur = 0.5;
+    rainCtx.stroke();
+  }
+
+  function updateRaindrop(drop) {
+    drop.y += drop.speed;
+    drop.x += drop.angle * drop.speed;
+
+    if (drop.y > rainCanvas.height) {
+      drop.y = -drop.length;
+      drop.x = Math.random() * rainCanvas.width;
+    }
+  }
+
+  function animateRain() {
+    rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+    for (let drop of rain) {
+      updateRaindrop(drop);
+      drawRaindrop(drop);
+    }
+    requestAnimationFrame(animateRain);
+  }
+
+  function drawLightningBolt(x, y, segments) {
+    lightningCtx.beginPath();
+    lightningCtx.moveTo(x, y);
+    for (let i = 0; i < segments; i++) {
+      x += Math.random() * 20 - 10;
+      y += Math.random() * 30;
+      lightningCtx.lineTo(x, y);
+    }
+    lightningCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    lightningCtx.lineWidth = 2;
+    lightningCtx.shadowColor = 'rgba(255,255,255,0.5)';
+    lightningCtx.shadowBlur = 10;
+    lightningCtx.stroke();
+  }
+
+  function triggerLightningStroke() {
+    lightningCtx.clearRect(0, 0, lightningCanvas.width, lightningCanvas.height);
+    const count = Math.floor(Math.random() * 2) + 1;
+    for (let i = 0; i < count; i++) {
+      const x = Math.random() * lightningCanvas.width;
+      drawLightningBolt(x, 0, 10);
+    }
+    setTimeout(() => lightningCtx.clearRect(0, 0, lightningCanvas.width, lightningCanvas.height), 300);
+    setTimeout(triggerLightningStroke, Math.random() * 4000 + 2000);
+  }
+
+  function drawCityLayer(count, yOffset, color, opacity, blur) {
+    cityCtx.save();
+    cityCtx.globalAlpha = opacity;
+    cityCtx.filter = `blur(${blur}px)`;
+    for (let i = 0; i < count; i++) {
+      const width = Math.random() * 50 + 40;
+      const height = Math.random() * 150 + 80;
+      const x = Math.random() * cityCanvas.width;
+      const y = cityCanvas.height - height - yOffset;
+      cityCtx.fillStyle = color;
+      cityCtx.fillRect(x, y, width, height);
+      drawWindows(x, y, width, height);
+    }
+    cityCtx.restore();
+  }
+
+  function drawWindows(x, y, w, h) {
+    const rows = Math.floor(h / 20);
+    const cols = Math.floor(w / 15);
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        if (Math.random() < 0.4) continue;
+        const winX = x + j * 15 + 3;
+        const winY = y + i * 20 + 3;
+        cityCtx.fillStyle = ['#00ffe1', '#ff00ff', '#ffe600'][Math.floor(Math.random() * 3)];
+        cityCtx.fillRect(winX, winY, 6, 10);
+      }
+    }
+  }
+
+  function drawBridge() {
+    cityCtx.save();
+    cityCtx.fillStyle = '#111';
+    cityCtx.fillRect(0, cityCanvas.height - 70, cityCanvas.width, 10);
+    for (let i = 0; i < cityCanvas.width; i += 40) {
+      cityCtx.fillRect(i, cityCanvas.height - 70 - 30, 5, 30);
+    }
+    cityCtx.restore();
+  }
+
+  function drawCity() {
+    cityCtx.clearRect(0, 0, cityCanvas.width, cityCanvas.height);
+    drawCityLayer(30, 250, '#0a1c26', 0.4, 2);
+    drawCityLayer(20, 150, '#102c38', 0.6, 1.5);
+    drawCityLayer(10, 50, '#183f4f', 0.8, 0);
+    drawBridge();
+  }
+
+  resizeCanvas();
+  initRain();
+  drawCity();
+  animateRain();
+  triggerLightningStroke();
+
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    initRain();
+    drawCity();
+  });
+</script>
+</body>
+</html>
